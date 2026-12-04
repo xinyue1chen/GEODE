@@ -1,0 +1,14 @@
+[
+  {
+    "id": "occluded",
+    "visible": "occluded_visible.png",
+    "amodal": "occluded_amodal.png",
+    "prediction": "occluded_prediction.png"
+  },
+  {
+    "id": "unoccluded",
+    "visible": "unoccluded_visible.png",
+    "amodal": "unoccluded_amodal.png",
+    "prediction": "unoccluded_prediction.png"
+  }
+]
