@@ -6,15 +6,18 @@
 <p align="center"><strong>Geometry-Aware Completion for Amodal Segmentation</strong></p>
 
 <p align="center">
+  <a href="#updates">Updates</a> &nbsp;·&nbsp;
   <a href="#method">Method</a> &nbsp;·&nbsp;
-  <a href="#qualitative-results">Results</a> &nbsp;·&nbsp;
+  <a href="#inference">Inference</a> &nbsp;·&nbsp;
   <a href="#quick-start">Quick Start</a> &nbsp;·&nbsp;
   <a href="docs/evaluation.md">Evaluation</a>
 </p>
 
 Given an RGB image and the visible mask of a target object, **GEODE** recovers its full extent, including the regions hidden behind other objects. It generates a whole-object proposal and predicts the contour segments where the visible object continues behind an occluder.
 
-> **Release preview.** The method overview, manuscript examples, and mask-scoring utility are available here. Inference checkpoints are undergoing validation.
+## Updates
+
+- **December 4, 2026.** The project preview is available with the architecture overview and a runnable A/O-IoU scoring example.
 
 ## Method
 
@@ -28,15 +31,11 @@ Given an RGB image and the visible mask of a target object, **GEODE** recovers i
 
 **GEODE-Comp** is the zero-shot completion-only variant. It reads out a mask from the completed appearance. **GEODE** adds the COCO-A-trained boundary predictor and mask decoder. Its BSDS-A and KINS evaluations measure transfer from COCO-A.
 
-## Qualitative results
+## Inference
 
-![COCO-A inputs, visible masks, completed appearances, and predicted amodal masks for pix2gestalt and GEODE-Comp](assets/completion-examples.png)
+GEODE takes one RGB image and a binary visible mask of the target object on the same pixel grid. The full model uses **8 DDIM steps per sample** and combines three samples by pixel-wise majority vote. The output is a binary amodal mask at the input resolution, including the known visible region.
 
-*Completion-only comparison on COCO-A. The manuscript labels GEODE-Comp as “Ours”.*
-
-![COCO-A examples comparing GEODE amodal masks with SDAmodal, SAMBA, and ground truth](assets/segmentation-examples.png)
-
-*Boundary-guided amodal segmentation on COCO-A. The first two columns show the RGB image and the target's visible mask.*
+Inference code and checkpoints are pending release. See the [model guide](docs/models.md) for input preparation and sampling settings for GEODE and GEODE-Comp.
 
 ## Quick start
 
@@ -47,7 +46,7 @@ python -m pip install -r requirements.txt
 python tools/score_masks.py examples/mask_scoring/instances.json
 ```
 
-See the [evaluation guide](docs/evaluation.md) for scoring your own predictions and the [model guide](docs/models.md) for inference settings and checkpoint status.
+See the [evaluation guide](docs/evaluation.md) for scoring your own predictions.
 
 ## Acknowledgments
 
