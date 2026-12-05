@@ -8,8 +8,8 @@
 <p align="center">
   <a href="#updates">Updates</a> &nbsp;·&nbsp;
   <a href="#method">Method</a> &nbsp;·&nbsp;
-  <a href="#inference">Inference</a> &nbsp;·&nbsp;
   <a href="#quick-start">Quick Start</a> &nbsp;·&nbsp;
+  <a href="#inference">Inference</a> &nbsp;·&nbsp;
   <a href="docs/evaluation.md">Evaluation</a>
 </p>
 
@@ -17,6 +17,7 @@ Given an RGB image and the visible mask of a target object, **GEODE** recovers i
 
 ## Updates
 
+- **December 5, 2026.** Added setup instructions, a guide for preparing inference inputs, and a walkthrough for scoring custom predictions.
 - **December 4, 2026.** The project preview is available with the architecture overview and a runnable A/O-IoU scoring example.
 
 ## Method
@@ -31,22 +32,38 @@ Given an RGB image and the visible mask of a target object, **GEODE** recovers i
 
 **GEODE-Comp** is the zero-shot completion-only variant. It reads out a mask from the completed appearance. **GEODE** adds the COCO-A-trained boundary predictor and mask decoder. Its BSDS-A and KINS evaluations measure transfer from COCO-A.
 
-## Inference
-
-GEODE takes one RGB image and a binary visible mask of the target object on the same pixel grid. The full model uses **8 DDIM steps per sample** and combines three samples by pixel-wise majority vote. The output is a binary amodal mask at the input resolution, including the known visible region.
-
-Inference code and checkpoints are pending release. See the [model guide](docs/models.md) for input preparation and sampling settings for GEODE and GEODE-Comp.
-
 ## Quick start
 
-Run the mask scorer with Python 3.10 or later. The included example uses two small synthetic masks to demonstrate visible-region union and occlusion filtering.
+Run the mask-scoring example on a CPU with Python 3.10 or later.
+
+### 1. Clone the repository
 
 ```bash
+git clone https://github.com/xinyue1chen/GEODE.git
+cd GEODE
+```
+
+### 2. Set up a Python environment
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.txt
+```
+
+### 3. Score the example masks
+
+```bash
 python tools/score_masks.py examples/mask_scoring/instances.json
 ```
 
-See the [evaluation guide](docs/evaluation.md) for scoring your own predictions.
+The example contains two target instances, including one occluded target. The expected scores are **80.0 A-IoU** and **50.0 O-IoU**. Follow the [evaluation walkthrough](docs/evaluation.md) to prepare a manifest and score your own predictions.
+
+## Inference
+
+Use one RGB image and one binary visible mask for the target object. Keep the files aligned on the same pixel grid. Full GEODE uses **8 DDIM steps per sample** and combines three samples by pixel-wise majority vote. The amodal output includes the visible and predicted hidden regions.
+
+Model inference code and checkpoints are pending release. The [inference guide](docs/models.md) gives the input layout, variant selection, and sampling settings.
 
 ## Acknowledgments
 
