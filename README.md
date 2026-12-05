@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/geode-banner.png" width="960" alt="GEODE. The illustrated visible contour and positive boundary mark where the hidden object continues.">
+  <img src="assets/geode-banner.png" width="960" alt="GEODE. A foreground occluder hides part of the target. The mint positive boundary highlights the visible contour adjoining the hidden region, which has a dashed outer contour.">
 </p>
 
 <h1 align="center">Where and How Far</h1>
