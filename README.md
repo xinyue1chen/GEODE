@@ -17,7 +17,8 @@ Given an RGB image and the visible mask of a target object, **GEODE** recovers i
 
 ## Updates
 
-- **December 5, 2026.** Added setup instructions, a guide for preparing inference inputs, and a walkthrough for scoring custom predictions.
+- **Coming soon.** Release the checkpoint.
+- **December 5, 2026.** Added setup instructions and a inference guide.
 - **December 4, 2026.** The project preview is available with the architecture overview and a runnable A/O-IoU scoring example.
 
 ## Method
