@@ -5,10 +5,17 @@ __pycache__/
 .env
 .env.*
 checkpoints/
-data/
+/data/
 outputs/
 *.ckpt
 *.pt
 *.pth
 *.safetensors
 slurm-*.out
+# Local model assets, dependencies and run outputs
+ckpt/
+logs/
+lightning_logs/
+vendor/
+*.pth.tar
+.pytest_cache/

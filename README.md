@@ -9,6 +9,7 @@
   <a href="#updates">Updates</a> &nbsp;·&nbsp;
   <a href="#method">Method</a> &nbsp;·&nbsp;
   <a href="#quick-start">Quick Start</a> &nbsp;·&nbsp;
+  <a href="docs/reproduce.md">Training</a> &nbsp;·&nbsp;
   <a href="#inference">Inference</a> &nbsp;·&nbsp;
   <a href="docs/evaluation.md">Evaluation</a>
 </p>
@@ -17,8 +18,9 @@ Given an RGB image and the visible mask of a target object, **GEODE** recovers i
 
 ## Updates
 
+- **December 9, 2026.** Released the data loaders, model, training, inference, and benchmark evaluation code.
 - **Coming soon.** Release the checkpoint.
-- **December 5, 2026.** Added setup instructions and a inference guide.
+- **December 5, 2026.** Added setup instructions and an inference guide.
 - **December 4, 2026.** The project preview is available with the architecture overview and a runnable A/O-IoU scoring example.
 
 ## Method
@@ -62,8 +64,22 @@ The example contains two target instances, including one occluded target. The ex
 
 ## Inference
 
-Model inference code and checkpoints are pending release. The [inference guide](docs/models.md) gives the input layout, variant selection, and sampling settings.
+Run GEODE on an RGB image and its visible-object mask with a trained checkpoint.
+
+```bash
+python -m scripts.predict --image scene.png --visible-mask visible.png \
+  --checkpoint checkpoints/geode.ckpt \
+  --boundary-checkpoint checkpoints/boundary.ckpt \
+  --output outputs/amodal.png
+```
+
+The [inference guide](docs/models.md) covers GEODE and GEODE-Comp. The
+[training guide](docs/reproduce.md) includes environment setup, dataset
+preparation, and the steps to train the completion model, positive-boundary
+predictor, and decoder. Checkpoint downloads are pending.
 
 ## Acknowledgments
 
 GEODE builds on [pix2gestalt](https://github.com/cvlab-columbia/pix2gestalt) for whole-object completion and uses [Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3) features for positive-boundary prediction.
+
+Third-party notices are included in [licenses](licenses/README.md).

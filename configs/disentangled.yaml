@@ -1,0 +1,111 @@
+model:
+  base_learning_rate: 1.0e-05
+  target: ldm.models.diffusion.ddpm.DisentangledLatentDiffusion
+  params:
+    linear_start: 0.00085
+    linear_end: 0.0120
+    num_timesteps_cond: 1
+    log_every_t: 100
+    timesteps: 1000
+    first_stage_key: "image_target"
+    cond_stage_key: "image_cond"
+    image_size: 32
+    channels: 5          # 4 (z_r) + 1 (z_sigma); was 4 in base config
+    cond_stage_trainable: false
+    conditioning_key: hybrid
+    monitor: val/loss_simple_ema
+
+    # Disentangled-specific params
+    lambda1: 1.0          # weight for L_shape_eps
+    lambda2: 0.5          # weight for L_shape_aux
+    sigma_repr: "sdf"     # "binary" or "sdf"
+    sigma_scale: 4.0      # SDF multiplier; raw pooled SDF std ~=0.2, so 4 -> std ~=0.8
+
+    scale_factor: 0.18215
+
+    scheduler_config:
+      target: ldm.lr_scheduler.LambdaLinearScheduler
+      params:
+        warm_up_steps: [ 100 ]
+        cycle_lengths: [ 10000000000000 ]
+        f_start: [ 1.e-6 ]
+        f_max: [ 1. ]
+        f_min: [ 1. ]
+
+    unet_config:
+      target: ldm.modules.diffusionmodules.openaimodel.UNetModel
+      params:
+        image_size: 32          # unused
+        in_channels: 14         # z_t(5) + E(x_occ)(4) + E(p_modal)(4) + sigma_sc(1)
+        out_channels: 5         # eps_r(4) + eps_sigma(1)
+        model_channels: 320
+        attention_resolutions: [ 4, 2, 1 ]
+        num_res_blocks: 2
+        channel_mult: [ 1, 2, 4, 4 ]
+        num_heads: 8
+        use_spatial_transformer: True
+        transformer_depth: 1
+        context_dim: 768
+        use_checkpoint: False
+        legacy: False
+        use_disentangled_head: True  # replaces self.out with DisentangledHead
+        pix2gestalt_head_warmstart: True  # inherit pretrained out.0/out.2 for the RGB branch
+
+    first_stage_config:
+      target: ldm.models.autoencoder.AutoencoderKL
+      params:
+        embed_dim: 4
+        monitor: val/rec_loss
+        ddconfig:
+          double_z: true
+          z_channels: 4
+          resolution: 256
+          in_channels: 3
+          out_ch: 3
+          ch: 128
+          ch_mult:
+          - 1
+          - 2
+          - 4
+          - 4
+          num_res_blocks: 2
+          attn_resolutions: []
+          dropout: 0.0
+        lossconfig:
+          target: torch.nn.Identity
+
+    cond_stage_config:
+      target: ldm.modules.encoders.modules.FrozenCLIPImageEmbedder
+
+data:
+  target: ldm.data.amodal_mask_loader.AmodalGestaltDataModule
+  params:
+    root_dir: ${oc.env:GEODE_P2G_ROOT,data/pix2gestalt_occlusions_release}
+    batch_size: 8
+    num_workers: 8
+    train:
+      validation: False
+    validation:
+      validation: True
+
+lightning:
+  find_unused_parameters: false
+  metrics_over_trainsteps_checkpoint: True
+  modelcheckpoint:
+    params:
+      every_n_epochs: 1
+      monitor: val/loss_simple_ema
+      mode: min
+      save_top_k: 1
+      save_last: true
+      save_on_train_epoch_end: false
+      filename: "best-epoch={epoch:06d}"
+  trainer:
+    benchmark: true
+    check_val_every_n_epoch: 1
+    num_sanity_val_steps: 0
+    accumulate_grad_batches: 8
+    accelerator: gpu
+    devices: 2
+    max_epochs: 10
+    precision: 32-true

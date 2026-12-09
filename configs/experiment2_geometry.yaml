@@ -1,0 +1,69 @@
+model:
+  base_learning_rate: 1.0e-4
+  target: ldm.models.experiment2_geometry.Experiment2GeometryModule
+  params:
+    geometry_mode: da3        # baseline | depth | da3
+    base_channels: 64
+    da3_feature_channels: 1024
+    da3_model_dir: depth-anything/DA3MONO-LARGE
+    da3_feature_layer: 17
+    da3_process_res: 504
+    # Batch frozen DA3 inference to avoid eight serial calls per U-Net batch.
+    geometry_batch_size: 4
+    learning_rate: 1.0e-4
+    weight_decay: 0.01
+    bplus_bce_weight: 1.0
+    bplus_dice_weight: 1.0
+    bplus_pos_weight_max: 20.0
+    far_dice_weight: 0.5
+    far_sigmoid_epsilon: 0.05
+    # Calibrate once on the baseline validation set, then override this same
+    # value for all three final evaluations.
+    bplus_threshold: 0.5
+    bplus_thresholds: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+    bplus_f1_tolerance: 2
+    far_visible_exclusion: 2
+
+data:
+  target: ldm.data.experiment2_cocoa.Experiment2COCOADataModule
+  params:
+    annotation_json: ${oc.env:GEODE_COCOA_ROOT,data/cocoa}/amodal_annotations/COCO_amodal_train2014.json
+    image_root: ${oc.env:GEODE_COCOA_ROOT,data/cocoa}/images/train2014
+    val_annotation_json: ${oc.env:GEODE_COCOA_ROOT,data/cocoa}/amodal_annotations/COCO_amodal_val2014.json
+    val_image_root: ${oc.env:GEODE_COCOA_ROOT,data/cocoa}/images/val2014
+    test_annotation_json: ${oc.env:GEODE_COCOA_ROOT,data/cocoa}/amodal_annotations/COCO_amodal_test2014.json
+    test_image_root: ${oc.env:GEODE_COCOA_ROOT,data/cocoa}/images/test2014
+    batch_size: 8
+    num_workers: 4
+    size: 256
+    ignore_stuff: false
+    augment: true
+    bplus_band_radius: 3
+    bplus_tau: 2.5
+    sdf_delta_scale: 0.5
+    # rho = radius_frac * sqrt(|Mv|), shared by all three conditions.
+    far_support_radius_frac: 0.12
+    far_visible_exclusion: 2
+
+lightning:
+  find_unused_parameters: false
+  modelcheckpoint:
+    params:
+      every_n_epochs: 1
+      monitor: val/loss
+      mode: min
+      # Storage-constrained protocol: retain only the single best val/loss checkpoint.
+      save_top_k: 1
+      save_last: false
+      filename: "best-epoch={epoch:06d}"
+      save_on_train_epoch_end: false
+  trainer:
+    accelerator: gpu
+    devices: 1
+    max_epochs: 24
+    # 8 samples/GPU x 16 accumulation x 1 GPU = effective batch 128,
+    # matching the original 8 x 8 x 2-GPU optimization protocol.
+    accumulate_grad_batches: 16
+    num_sanity_val_steps: 0
+    log_every_n_steps: 100
+    enable_progress_bar: false

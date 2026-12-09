@@ -1,46 +1,37 @@
-# Inference guide
+# Inference
 
-Model inference code and checkpoints are pending release. Use these steps to prepare inputs and follow the paper's inference settings.
+Use an RGB image and a single-channel PNG on the same pixel grid. The target's
+visible pixels are white and the background is black. Prepare one mask per
+target. The inference entry point resizes inputs to 256 × 256, runs the model,
+and writes an amodal mask on the original grid.
 
-## 1. Prepare an image and visible mask
+## GEODE
 
-1. Save the scene as an RGB image.
-2. Export a single-channel PNG for one target object. Use white for the target's visible pixels and black elsewhere, including occluded areas.
-3. Keep the image and the mask at the same original resolution, with matching orientation and crop. For multiple targets in one image, prepare one mask per target.
+Use a trained GEODE decoder checkpoint and its compatible positive-boundary
+checkpoint. The model samples three RGB–SDF proposals with EMA weights,
+uses 8 DDIM steps per proposal with guidance 3 and eta 0, and combines the
+decoder masks by majority vote.
 
-Example input layout:
-
-```text
-data/custom/
-├── scene_001.png
-└── scene_001_target_02_visible.png
+```bash
+python -m scripts.predict \
+  --image scene.png --visible-mask visible.png \
+  --checkpoint checkpoints/geode.ckpt \
+  --boundary-checkpoint checkpoints/boundary.ckpt \
+  --output outputs/amodal.png
 ```
 
-Resize both inputs to 256 × 256 for model inference. Use nearest-neighbor interpolation for the mask to preserve its binary values. Retain the original-resolution mask and image dimensions for scoring the output.
+## GEODE-Comp
 
-## 2. Choose a model variant
+Use the completion checkpoint. This variant reads the mask from completed
+RGB using grayscale intensity 250, then combines the three sample masks.
+It uses 200 DDIM steps, guidance 2, and eta 1.
 
-| Variant | Use case | Amodal mask | Release status |
-| --- | --- | --- | --- |
-| GEODE-Comp | Zero-shot completion after training on synthetic occlusion pairs | Combine the visible mask with pixels at or below grayscale intensity 250 in the generated RGB | Completion checkpoint under validation |
-| GEODE | Boundary-guided decoding with COCO-A-trained predictor and decoder | Decode the joint RGB–SDF proposal with the observed image latent, visible mask, and predicted positive boundary | Full model and boundary predictor pending release |
+```bash
+python -m scripts.predict --variant geode-comp \
+  --image scene.png --visible-mask visible.png \
+  --checkpoint checkpoints/geode-comp.ckpt \
+  --output outputs/amodal.png
+```
 
-The full model uses frozen [Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3) features to predict the target's positive boundary.
-
-## 3. Full GEODE inference settings
-
-| Setting | Value |
-| --- | --- |
-| Inference resolution | 256 × 256 |
-| DDIM steps per sample | 8 |
-| DDIM eta | 0 |
-| Classifier-free guidance scale | 3 |
-| Weights | EMA |
-| Mask probability threshold | 0.5 |
-| Aggregation | Per-pixel majority vote over three independently initialized samples |
-
-The joint proposal contains a completed RGB appearance and an SDF shape state. The positive-boundary map indicates where the hidden region attaches to the visible contour.
-
-## 4. Export masks for evaluation
-
-Project the binary amodal prediction back to the original image grid and retain the known visible region. Save it as a single-channel PNG on the same grid as the visible and ground-truth amodal masks. Use the [evaluation walkthrough](evaluation.md) to compute A-IoU and O-IoU.
+Use `--config` to load the configuration saved for a particular run. The
+training commands produce the required checkpoints. [Training guide](reproduce.md)

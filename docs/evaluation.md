@@ -2,6 +2,47 @@
 
 GEODE is evaluated on **COCO-A**, **BSDS-A**, and **KINS**. GEODE-Comp uses the completion model in the zero-shot setting. GEODE uses COCO-A supervision for the boundary predictor and mask decoder. BSDS-A and KINS serve as held-out transfer benchmarks for the full model.
 
+## Evaluate a trained model
+
+Run from the repository root with the [model environment](reproduce.md).
+COCO-A and BSDS-A use the same evaluator. Set
+`GEODE_BOUNDARY_CHECKPOINT` to the boundary checkpoint for full GEODE.
+
+```bash
+export GEODE_BOUNDARY_CHECKPOINT=checkpoints/boundary.ckpt
+mkdir -p outputs/eval
+python -m scripts.eval_coco_amodal \
+  --annotation_json data/cocoa/amodal_annotations/COCO_amodal_test2014.json \
+  --image_root data/cocoa/images/test2014 \
+  --config configs/geode.yaml --ckpt checkpoints/geode.ckpt \
+  --model_type disentangled --use_segmentation_unet_mask \
+  --seg_unet_input_mode ddim-latent --n_samples 3 \
+  --ddim_steps 8 --ddim_eta 0 --guidance_scale 3 \
+  --aggregation vote --eval_mode ema --report_or_visible \
+  --metrics_summary_json outputs/eval/cocoa.json
+```
+
+For BSDS-A, replace the annotation, image, and JSON output paths with those for
+the BSDS-A test split. For KINS, use the KINS evaluator with its annotations.
+
+```bash
+python -m scripts.eval_kins_amodal \
+  --annotation_json data/kins/update_test_2020.json \
+  --image_root data/kins/testing/image_2 \
+  --config configs/geode.yaml --ckpt checkpoints/geode.ckpt \
+  --model_type disentangled --use_segmentation_unet_mask \
+  --seg_unet_input_mode ddim-latent --n_samples 3 \
+  --ddim_steps 8 --ddim_eta 0 --guidance_scale 3 \
+  --aggregation vote --eval_mode ema --report_or_visible \
+  --skip_fully_visible --sample_metrics_csv outputs/eval/kins.csv
+```
+
+To evaluate GEODE-Comp, use `configs/disentangled.yaml` and the completion
+checkpoint. Replace the segmentation decoder flags with
+`--mask_from_rgb --rgb_mask_threshold 250`, and use
+`--ddim_steps 200 --ddim_eta 1 --guidance_scale 2`. Keep EMA and the
+three-sample vote. Use `--limit 4` for a short run on any benchmark split.
+
 ## Scoring protocol
 
 - **A-IoU** sums amodal intersections and unions over all valid target instances, then divides the sums. Each prediction includes the known visible region.

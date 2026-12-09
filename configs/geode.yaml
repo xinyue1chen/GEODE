@@ -1,0 +1,174 @@
+model:
+  base_learning_rate: 1.0e-04
+  target: ldm.models.diffusion.ddpm.DisentangledLatentDiffusion
+  params:
+    linear_start: 0.00085
+    linear_end: 0.0120
+    num_timesteps_cond: 1
+    log_every_t: 100
+    timesteps: 1000
+    use_ema: true
+    first_stage_key: "image_target"
+    cond_stage_key: "image_cond"
+    image_size: 32
+    channels: 5
+    cond_stage_trainable: false
+    conditioning_key: hybrid
+    monitor: val/invisible_micro_miou_ema
+
+    lambda1: 1.0
+    lambda2: 0.0
+    sigma_repr: "sdf"
+    sigma_scale: 4.0
+
+    mask_only_loss: true
+    lora_enabled: false
+    lora_rank: 0
+    lora_alpha: 4.0   # aligned to pix2gestalt_cocoaeval_copy's default (was 1.0)
+    lora_dropout: 0.1
+
+    use_da3_concat: false
+    use_da3_sigma_head: false
+    da3_feat_layer: 17
+    da3_process_res: 504
+    da3_online_batch_size: 4
+    geom_encoder: da3
+    dav2_model_id: depth-anything/Depth-Anything-V2-Large-hf
+    dav2_feat_layer: 17
+    dav2_input_res: 518
+
+    segmentation_unet_enabled: true
+    segmentation_unet_arch: unet
+    segmentation_unet_input_mode: ddim-latent
+    segmentation_unet_ddim_steps: 8
+    segmentation_unet_ddim_eta: 0.0
+    segmentation_unet_ddim_guidance_scale: 3.0
+    segmentation_unet_include_sigma: true
+    segmentation_unet_include_mv: true
+    segmentation_unet_include_z_occ: true
+    segmentation_unet_target_mode: invisible
+    segmentation_unet_invisible_empty_weight: 0.25
+    segmentation_unet_pred_bplus_input: true
+    segmentation_unet_stem_geom_source: predicted_bplus
+    segmentation_unet_base_channels: 64
+    segmentation_unet_loss_weight: 1.0
+    segmentation_unet_dice_weight: 1.0
+    segmentation_unet_bce_pos_weight: 1.0
+    segmentation_unet_adaptive_pos_weight: true
+    segmentation_unet_pos_weight_max: 5.0
+    segmentation_unet_bce_label_smoothing: 0.0
+    optimizer_weight_decay: 0.01
+    segmentation_unet_geom_enabled: false
+    pred_bplus_ckpt: ${oc.env:GEODE_BOUNDARY_CHECKPOINT,checkpoints/boundary.ckpt}
+    segmentation_unet_geom_in_channels: 1
+    segmentation_unet_geom_input_concat: true
+    segmentation_unet_geom_mid_enabled: false
+    segmentation_unet_geom_up3_enabled: false
+    segmentation_unet_geom_up2_enabled: false
+    segmentation_unet_geom_support_enabled: false
+    segmentation_unet_geom_support_mode: multiply
+    segmentation_unet_geom_bbox_enlarge_box: 3.0
+    segmentation_unet_geom_support_floor: 0.25
+    segmentation_unet_geom_support_radius_frac: 0.12
+    segmentation_unet_geom_box_softness_frac: 0.08
+
+    bplus_aux_enabled: false
+    bplus_aux_channels: 32
+    bplus_aux_loss_weight: 0.5
+    bplus_aux_bce_weight: 1.0
+    bplus_aux_dice_weight: 1.0
+    bplus_aux_pos_weight: 0.0       # 0 = adaptive from per-sample sparsity
+    bplus_aux_pos_weight_max: 50.0
+    bplus_aux_target_mode: dilate   # hard | dilate | distance
+    bplus_aux_target_radius: 2
+    bplus_aux_distance_tau: 2.0
+    bplus_aux_f1_tolerance: 2
+
+    scale_factor: 0.18215
+
+    scheduler_config:
+      target: ldm.lr_scheduler.LambdaWarmUpCosineScheduler2
+      params:
+        warm_up_steps: [ 100 ]
+        cycle_lengths: [ 4300 ]
+        f_start: [ 1.e-6 ]
+        f_max: [ 1. ]
+        f_min: [ 0.01 ]
+
+    unet_config:
+      target: ldm.modules.diffusionmodules.openaimodel.UNetModel
+      params:
+        image_size: 32
+        in_channels: 14
+        out_channels: 5
+        model_channels: 320
+        attention_resolutions: [ 4, 2, 1 ]
+        num_res_blocks: 2
+        channel_mult: [ 1, 2, 4, 4 ]
+        num_heads: 8
+        use_spatial_transformer: True
+        transformer_depth: 1
+        context_dim: 768
+        use_checkpoint: False
+        legacy: False
+        use_disentangled_head: True
+        disable_film_to_rgb: false
+        pix2gestalt_head_warmstart: true
+
+    first_stage_config:
+      target: ldm.models.autoencoder.AutoencoderKL
+      params:
+        embed_dim: 4
+        monitor: val/rec_loss
+        ddconfig:
+          double_z: true
+          z_channels: 4
+          resolution: 256
+          in_channels: 3
+          out_ch: 3
+          ch: 128
+          ch_mult:
+          - 1
+          - 2
+          - 4
+          - 4
+          num_res_blocks: 2
+          attn_resolutions: []
+          dropout: 0.0
+        lossconfig:
+          target: torch.nn.Identity
+
+    cond_stage_config:
+      target: ldm.modules.encoders.modules.FrozenCLIPImageEmbedder
+
+data:
+  target: ldm.data.cocoa_joint.COCOAShapeDataModule
+  params:
+    annotation_json: ${oc.env:GEODE_COCOA_ROOT,data/cocoa}/amodal_annotations/COCO_amodal_train2014.json
+    image_root: ${oc.env:GEODE_COCOA_ROOT,data/cocoa}/images/train2014
+    val_annotation_json: ${oc.env:GEODE_COCOA_ROOT,data/cocoa}/amodal_annotations/COCO_amodal_val2014.json
+    val_image_root: ${oc.env:GEODE_COCOA_ROOT,data/cocoa}/images/val2014
+    size: 256
+    batch_size: 8
+    num_workers: 8
+    augment: true
+    ignore_stuff: false
+
+lightning:
+  find_unused_parameters: false
+  modelcheckpoint:
+    params:
+      every_n_epochs: 1
+      monitor: val/invisible_micro_miou_ema
+      mode: max
+      save_top_k: 3
+      save_last: true
+      save_on_train_epoch_end: false
+      filename: "best-epoch={epoch:06d}"
+  trainer:
+    accelerator: gpu
+    devices: 2
+    max_epochs: 24
+    accumulate_grad_batches: 8
+    num_sanity_val_steps: 0
+    log_every_n_steps: 100
