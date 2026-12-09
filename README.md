@@ -18,8 +18,8 @@ Given an RGB image and the visible mask of a target object, **GEODE** recovers i
 
 ## Updates
 
-- **December 9, 2026.** Released the data loaders, model, training, inference, and benchmark evaluation code.
 - **Coming soon.** Release the checkpoint.
+- **December 9, 2026.** Released the data loaders, model, training, inference, and benchmark evaluation code.
 - **December 5, 2026.** Added setup instructions and an inference guide.
 - **December 4, 2026.** The project preview is available with the architecture overview and a runnable A/O-IoU scoring example.
 
