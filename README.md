@@ -62,8 +62,6 @@ The example contains two target instances, including one occluded target. The ex
 
 ## Inference
 
-Use one RGB image and one binary visible mask for the target object. Keep the files aligned on the same pixel grid. Full GEODE uses **8 DDIM steps per sample** and combines three samples by pixel-wise majority vote. The amodal output includes the visible and predicted hidden regions.
-
 Model inference code and checkpoints are pending release. The [inference guide](docs/models.md) gives the input layout, variant selection, and sampling settings.
 
 ## Acknowledgments
